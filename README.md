@@ -54,3 +54,26 @@ Skrip `Konfirmasi.gs` lama dan `Api` tidak bentrok, jadi boleh tetap ada.
 
 ## Cadangan bila kamera tidak membaca
 Ketik 15 angka IMEI di kolom di bawah kamera, lalu **Cek**.
+
+---
+
+# Pembaruan: Dashboard, Riwayat, dan Kelengkapan
+
+## Yang baru
+1. **Cek kelengkapan** saat scan: setelah IMEI cocok (atau setelah Anda memilih unit), muncul jendela kelengkapan. Satu ketukan **"Sesuai dengan list"** jika lengkap. Jika ada yang kurang, pilih kelengkapan sebenarnya (Full/New/Unit only, dst), centang **Batok tidak ada** dan/atau **Kabel data tidak ada**, dan isi keterangan lain (opsional, mis. dus penyok), lalu Simpan. Tipe HP yang dari pabrik tanpa batok (mis. Samsung A56, A26, seri S, iPhone) tidak menampilkan pilihan Batok; daftar tipenya ada di `config.js` (`TANPA_BATOK`) dan bisa Anda tambah atau ubah. Ada saklar **"Cek kelengkapan setiap unit"** untuk mematikannya.
+2. **Dashboard**: unit belum datang, total, modal tertahan, status per cabang, kedatangan 14 hari, umur unit Delay, rata-rata lama datang, brand, POS, dan rekap kelengkapan (per cabang, per PIC, batok/kabel yang sering kurang).
+3. **Riwayat**: daftar kedatangan per tanggal dengan filter tanggal, cabang, status, pencarian, dan unduh CSV.
+4. **Rekap di spreadsheet**: sheet baru **REKAP KELENGKAPAN** (rumus otomatis dari LOG PENGECEKAN). LOG PENGECEKAN mendapat kolom baru K-O: KEL LIST, KEL AKTUAL, SESUAI, KEKURANGAN, CATATAN.
+
+## Cara memperbarui (wajib, urut)
+1. Apps Script: ganti seluruh isi file Api dengan `Code.gs` baru. Isi lagi `API_KODE_AKSES` dengan kode yang sama seperti sebelumnya.
+2. Deploy > Kelola deployment > ikon pensil > Versi: **Versi baru** > Terapkan. (Alamat /exec tetap sama.)
+3. GitHub: unggah ulang `index.html`, `app.js`, `core.js`, `config.js`, dan file baru **`dash.js`** (replace file lama).
+4. Tunggu 1-2 menit, buka situs, tarik layar ke bawah / muat ulang. Menu **Scan | Dashboard | Riwayat** muncul di bawah.
+
+## Kolom PEMBELIAN yang dipakai dashboard
+Wajib seperti sebelumnya. Opsional (dipakai jika ada, nama kolom tepat): `TGL BELI`, `BRAND`, `POS`, `PIC`, `HARGA MODAL`, `SELLER`. Jika kolom tidak ada, grafik terkait kosong, tidak error.
+
+## Catatan
+- Kolom KEL di PEMBELIAN **tidak diubah**. Kelengkapan sebenarnya tersimpan di LOG PENGECEKAN dan REKAP KELENGKAPAN.
+- Kelengkapan dianggap SESUAI jika jenisnya sama dengan list dan tidak ada barang yang kurang.
