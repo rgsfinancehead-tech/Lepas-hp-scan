@@ -126,6 +126,71 @@
   #toast { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; width: calc(100% - 28px); max-width: 520px; pointer-events: none; }
   .t { background: var(--b900); color: #fff; padding: 12px 14px; border-radius: 14px; font-weight: 600; box-shadow: var(--shadow); animation: up .25s; }
   .t.good { background: #0b7a3b; } .t.bad { background: #b3222e; }
+
+  /* ---------- Navigasi bawah & halaman ---------- */
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: #fff; border-top: 1px solid var(--line); display: flex; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(10,61,145,.08); }
+  .nav button { flex: 1; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 700; padding: 6px 0; border-radius: 12px; }
+  .nav button svg { stroke: currentColor; }
+  .nav button.on { color: var(--b600); background: var(--b50); }
+  body.nav-on .dock { bottom: calc(62px + env(safe-area-inset-bottom)); padding-bottom: 10px; }
+  body.nav-on .wrap { padding-bottom: 190px; }
+  body.nav-on.no-dock .wrap { padding-bottom: 100px; }
+
+  /* ---------- Kelengkapan ---------- */
+  .kelbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px 12px; background: var(--b50); border-radius: 14px; font-weight: 700; color: var(--b800); font-size: 14px; }
+  .sw { position: relative; width: 46px; height: 26px; flex: none; }
+  .sw input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 2; }
+  .sw i { position: absolute; inset: 0; background: #c3d3ee; border-radius: 99px; transition: .2s; }
+  .sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+  .sw input:checked + i { background: var(--b600); } .sw input:checked + i::after { left: 23px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+  .chips button { padding: 9px 13px; border-radius: 99px; background: var(--b50); color: var(--b800); border: 2px solid var(--line); font-weight: 700; font-size: 14px; }
+  .chips button.on { background: var(--badbg); border-color: var(--bad); color: var(--bad); }
+  .chips button.pick.on { background: var(--b100); border-color: var(--b600); color: var(--b700); }
+  .btn.good { background: linear-gradient(135deg, #0f9d4a, #22b866); color: #fff; box-shadow: 0 8px 18px rgba(18,161,80,.3); }
+  .kelnote { font-size: 12px; margin-top: 5px; font-weight: 700; }
+  .kelnote.ok { color: var(--ok); } .kelnote.bad { color: var(--bad); } .kelnote.wait { color: var(--warn); }
+
+  /* ---------- Dashboard & riwayat ---------- */
+  .filters { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .filters .sel { width: auto; flex: 1; min-width: 120px; }
+  .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: var(--shadow); }
+  .kpi .v { font-size: 28px; font-weight: 800; color: var(--b800); line-height: 1.1; }
+  .kpi.hero { grid-column: 1 / -1; background: linear-gradient(135deg, var(--b900), var(--b600)); color: #fff; }
+  .kpi.hero .v { font-size: 52px; color: #fff; } .kpi.hero .k, .kpi.hero .sub { color: #dbe8ff; }
+  .kpi .k { font-size: 12px; color: var(--muted); font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .ch { background: #fff; border-radius: var(--r); box-shadow: var(--shadow); padding: 14px; margin-bottom: 14px; position: relative; }
+  .ch h3 { margin: 0; font-size: 15px; color: var(--b800); } .ch .cap { font-size: 12px; color: var(--muted); margin: 2px 0 10px; }
+  .ch .tbl { position: absolute; top: 10px; right: 10px; padding: 5px 10px; border-radius: 9px; background: var(--b50); color: var(--b700); font-size: 12px; font-weight: 700; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .hb { display: grid; grid-template-columns: 112px 1fr 44px; gap: 8px; align-items: center; margin: 7px 0; font-size: 13px; }
+  .hb .nm { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .hb .tr { display: flex; height: 14px; gap: 2px; }
+  .hb .tr i { display: block; height: 100%; border-radius: 0 4px 4px 0; min-width: 0; }
+  .hb .tr i:first-child { border-radius: 0 4px 4px 0; }
+  .hb .vl { text-align: right; font-weight: 800; color: var(--b800); }
+  .hb [data-tip] { cursor: pointer; }
+  .col { display: flex; align-items: flex-end; gap: 4px; height: 150px; border-bottom: 1px solid #c2c2c2; padding-top: 6px; }
+  .col > div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 0; cursor: pointer; }
+  .col i { display: block; width: min(24px, 80%); background: #257de0; border-radius: 4px 4px 0 0; min-height: 0; }
+  .col b { font-size: 11px; color: var(--ink); margin-bottom: 2px; font-weight: 700; }
+  .colx { display: flex; gap: 4px; font-size: 10px; color: var(--muted); margin-top: 4px; }
+  .colx span { flex: 1; text-align: center; overflow: hidden; }
+  .tipbox { position: fixed; z-index: 70; background: var(--ink); color: #fff; padding: 8px 10px; border-radius: 10px; font-size: 12px; line-height: 1.45; pointer-events: none; max-width: 240px; box-shadow: var(--shadow); }
+  table.tb { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  table.tb th, table.tb td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); } table.tb td.n, table.tb th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .split { display: flex; height: 18px; gap: 2px; margin: 6px 0 8px; }
+  .split i { display: block; height: 100%; border-radius: 6px; }
+  .pct { font-size: 34px; font-weight: 800; color: var(--b800); }
+  .rw { background: #fff; border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 2px 10px rgba(10,61,145,.08); border-left: 5px solid var(--b300); }
+  .rw.ok { border-left-color: var(--ok); } .rw.warn { border-left-color: var(--warn); } .rw.bad { border-left-color: var(--bad); }
+  .rw .a { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  .rw h4 { margin: 0 0 2px; font-size: 15px; } .rw small { color: var(--muted); display: block; line-height: 1.5; }
+  .rw .dt { font-size: 12px; font-weight: 800; color: var(--b700); margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .4px; }
 </style>
 </head>
 <body>
@@ -165,6 +230,7 @@
   </header>
 
   <div class="wrap">
+   <div id="vScan">
     <div class="card">
       <div class="row">
         <div><div class="lbl">Tanggal</div><input class="sel" type="date" id="tgl"></div>
@@ -195,6 +261,7 @@
         <button class="btn soft" type="submit">Cek</button>
       </form>
       <div id="status" hidden></div>
+      <div class="kelbar"><span>Cek kelengkapan setiap unit</span><label class="sw"><input type="checkbox" id="cekKel" checked><i></i></label></div>
     </div>
 
     <div class="tabs">
@@ -203,12 +270,35 @@
     </div>
     <div id="listBelum"></div>
     <div id="listHasil" hidden></div>
+   </div>
+   <div id="vDash" hidden>
+    <div class="filters">
+      <select class="sel" id="dPeriode"><option value="hari">Hari ini</option><option value="7">7 hari terakhir</option><option value="30" selected>30 hari terakhir</option><option value="bulan">Bulan ini</option><option value="semua">Semua data</option></select>
+      <select class="sel" id="dCabang"></select>
+    </div>
+    <div id="dBody"></div>
+   </div>
+   <div id="vRiw" hidden>
+    <div class="card">
+      <div class="row"><div><div class="lbl">Dari</div><input class="sel" type="date" id="rDari"></div><div><div class="lbl">Sampai</div><input class="sel" type="date" id="rSampai"></div></div>
+      <div class="row" style="margin-top:10px"><div><div class="lbl">Cabang</div><select class="sel" id="rCabang"></select></div><div><div class="lbl">Status</div><select class="sel" id="rStatus"><option value="">Semua</option><option value="Ready">Ready</option><option value="Return">Return</option><option value="Clear">Clear</option></select></div></div>
+      <form class="manual" id="rForm"><input class="field" id="rQ" placeholder="Cari type, IMEI, atau ID unit" autocomplete="off"><button class="btn soft" type="submit">Cari</button></form>
+      <div class="alerts" id="rInfo"></div>
+    </div>
+    <div id="rList"></div>
+    <div class="camacts"><button class="btn soft" id="rMore" hidden>Tampilkan lagi</button><button class="btn ghost" id="rCsv" hidden>Unduh CSV</button></div>
+  </div>
   </div>
 
   <div class="dock"><div class="in">
     <small id="dockInfo"></small>
     <button class="btn primary block" id="btnKonfirmasi" disabled>Konfirmasi</button>
   </div></div>
+  <nav class="nav" id="nav">
+    <button data-v="scan" class="on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 12h8"/></svg>Scan</button>
+    <button data-v="dash"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="12" width="4" height="8" rx="1"/><rect x="10" y="4" width="4" height="16" rx="1"/><rect x="16" y="9" width="4" height="11" rx="1"/></svg>Dashboard</button>
+    <button data-v="riw"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>Riwayat</button>
+  </nav>
 </section>
 
 <div class="backdrop" id="modal" hidden><div class="sheet" id="sheet"></div></div>
@@ -216,5 +306,6 @@
 <script src="config.js"></script>
 <script src="core.js"></script>
 <script src="app.js"></script>
+<script src="dash.js"></script>
 </body>
 </html>
