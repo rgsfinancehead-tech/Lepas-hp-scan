@@ -29,9 +29,9 @@
   function hariIni() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
 
   // ---------- state ----------
-  const S = { url: CFG.APPS_SCRIPT_URL || '', pin: '', nama: '', cabangList: [], cabang: '', tgl: hariIni(), units: [], scans: [], tab: 'belum', paused: false, busy: false };
+  const S = { url: CFG.APPS_SCRIPT_URL || '', pin: '', nama: '', cabangList: [], cabang: '', tgl: hariIni(), units: [], scans: [], tab: 'belum', paused: false, busy: false, cekKel: true, kelOptions: [], view: 'scan' };
   function simpan() {
-    try { localStorage.setItem(KEY, JSON.stringify({ url: S.url, pin: S.pin, nama: S.nama, cabang: S.cabang, tgl: S.tgl, scans: S.scans })); } catch (e) { /* diblokir */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ url: S.url, pin: S.pin, nama: S.nama, cabang: S.cabang, tgl: S.tgl, scans: S.scans, cekKel: S.cekKel })); } catch (e) { /* diblokir */ }
   }
   function muat() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
 
@@ -84,7 +84,7 @@
     $('btnLogin').disabled = true; $('btnLogin').textContent = 'Menghubungkan...';
     try {
       const j = await api('init');
-      S.cabangList = j.cabang;
+      S.cabangList = j.cabang; S.kelOptions = j.kelOptions || [];
       simpan(); tampilMain();
     } catch (e) { $('errLogin').textContent = e.message; }
     $('btnLogin').disabled = false; $('btnLogin').textContent = 'Masuk';
@@ -92,6 +92,7 @@
 
   function tampilMain() {
     $('login').hidden = true; $('main').hidden = false;
+    if (window.LHP && window.LHP.siap) window.LHP.siap();
     $('tgl').value = S.tgl;
     const sel = $('cabang'); sel.textContent = '';
     S.cabangList.forEach(function (c) { sel.append(h('option', { value: c.nama }, c.nama + ' (' + c.delay + ')')); });
@@ -120,6 +121,8 @@
   function dipakai() { const o = {}; S.scans.forEach(function (s) { if (s.unitId) o[s.unitId] = s; }); return o; }
   function pendingUnits() { const d = dipakai(); return S.units.filter(function (u) { return !d[u.id]; }); }
   function unitById(id) { return S.units.filter(function (u) { return u.id === id; })[0]; }
+  function siapKel(s) { return !(S.cekKel && s.decision === 'Datang') || !!s.kel; }
+  function siapScan(s) { return !!(s.unitId && s.decision && siapKel(s)); }
   function label(u) { return u.type + ' | ' + (u.imei || 'IMEI kosong'); }
 
   let lastCode = '', lastAt = 0, lastHint = 0;
@@ -145,6 +148,7 @@
       const c = $('cam'); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
       status('COCOK: ' + label(u0), 'good');
       render();
+      if (S.cekKel) bukaKel(s);
     } else {
       nada([260, 200, 260]); getar([120, 80, 120, 80, 120]);
       const pesan = { beda: 'IMEI BEDA dengan data pembelian', kembar: 'IMEI KEMBAR, pilih unit yang benar', tidak_ada: 'IMEI TIDAK ADA di data' };
@@ -157,12 +161,12 @@
   const NAMA_KIND = { cocok: 'Cocok', beda: 'IMEI beda', kembar: 'IMEI kembar', tidak_ada: 'Tidak ada' };
   function render() {
     const dp = dipakai();
-    const selesai = S.scans.filter(function (s) { return s.unitId && s.decision; });
+    const selesai = S.scans.filter(siapScan);
     const total = S.units.length;
     const persen = total ? Math.round(selesai.length * 100 / (total || 1)) : 0;
     $('pgTeks').textContent = selesai.length + ' dari ' + total + ' unit dicek';
     $('pgPersen').textContent = persen + '%'; $('pgBar').style.width = persen + '%';
-    const masalah = S.scans.filter(function (s) { return !(s.unitId && s.decision); }).length;
+    const masalah = S.scans.filter(function (s) { return !siapScan(s); }).length;
     const kosong = S.units.filter(function (u) { return !C.digits(u.imei) && !dp[u.id]; }).length;
     const al = $('alerts'); al.textContent = '';
     if (!masalah && !kosong) al.append(h('span', { className: 'pill ok' }, 'Tidak ada peringatan'));
@@ -170,6 +174,7 @@
     if (kosong) al.append(h('span', { className: 'pill warn' }, kosong + ' unit tanpa IMEI'));
     al.append(h('span', { className: 'pill blue' }, 'Sisa ' + pendingUnits().length));
 
+    $('cekKel').checked = S.cekKel;
     $('tabBelum').textContent = 'Belum dicek (' + pendingUnits().length + ')';
     $('tabHasil').textContent = 'Hasil scan (' + S.scans.length + ')';
     $('tabBelum').className = S.tab === 'belum' ? 'on' : ''; $('tabHasil').className = S.tab === 'hasil' ? 'on' : '';
@@ -185,7 +190,7 @@
       else if (!C.digits(u.imei)) { chip = 'IMEI kosong'; cl = 'warn'; kls = 'warn'; }
       else chip = 'Belum';
       lb.append(h('div', { className: 'item ' + kls },
-        h('div', {}, h('h4', {}, u.type), h('small', {}, [u.kel, u.imei ? 'IMEI ' + u.imei : 'IMEI kosong', u.tglBeli].filter(Boolean).join(' · ')), s ? h('small', { className: 'mono' }, '↳ ' + s.scan) : ''),
+        h('div', {}, h('h4', {}, u.type), h('small', {}, [u.kel ? 'Kel: ' + u.kel : '', u.imei ? 'IMEI ' + u.imei : 'IMEI kosong', u.tglBeli].filter(Boolean).join(' · ')), s ? h('small', { className: 'mono' }, '↳ ' + s.scan) : '', s && s.kel ? kelCatatan(s) : ''),
         h('span', { className: 'chip ' + cl }, chip)));
     });
 
@@ -202,10 +207,11 @@
         h('div', {},
           h('h4', { className: 'mono' }, s.scan),
           h('small', {}, u ? u.type + ' · ' + (u.imei || 'IMEI kosong') : 'Unit belum dipilih'),
-          seg, s.error ? h('div', { className: 'errline' }, s.error) : ''),
+          seg, u && s.decision === 'Datang' ? kelCatatan(s) : '', s.error ? h('div', { className: 'errline' }, s.error) : ''),
         h('div', { className: 'side' },
           h('span', { className: 'chip ' + (ok ? 'ok' : 'bad') }, NAMA_KIND[s.kind]),
           h('button', { className: 'btn small soft', textContent: u ? 'Ganti unit' : 'Pilih unit', onclick: function () { bukaPilih(s); } }),
+          u && s.decision === 'Datang' && S.cekKel ? h('button', { className: 'btn small soft', textContent: s.kel ? 'Ubah kelengkapan' : 'Cek kelengkapan', onclick: function () { bukaKel(s); } }) : '',
           h('button', { className: 'btn small danger', textContent: 'Hapus', onclick: function () { S.scans.splice(S.scans.indexOf(s), 1); simpan(); render(); } }))));
     });
 
@@ -218,6 +224,65 @@
   function tutup() { $('modal').hidden = true; S.paused = false; }
   function buka(node) { const sh = $('sheet'); sh.textContent = ''; sh.append(node); $('modal').hidden = false; S.paused = true; }
   $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) tutup(); });
+
+
+  function kelSesuai(s, u) {
+    if (!s.kel) return null;
+    const a = String(s.kel.aktual || '').toLowerCase().replace(/[\s+.]/g, ''), b = String(u ? u.kel : '').toLowerCase().replace(/[\s+.]/g, '');
+    return a === b && !s.kel.kurang.length;
+  }
+  function kelCatatan(s) {
+    const u = unitById(s.unitId);
+    if (!s.kel) return h('div', { className: 'kelnote wait' }, S.cekKel ? 'Kelengkapan belum dicek' : '');
+    if (kelSesuai(s, u)) return h('div', { className: 'kelnote ok' }, '✔ Kelengkapan sesuai list' + (s.kel.catatan ? ' · ' + s.kel.catatan : ''));
+    const t = [];
+    if (u && s.kel.aktual && s.kel.aktual !== u.kel) t.push('Jenis: ' + s.kel.aktual + ' (list ' + u.kel + ')');
+    if (s.kel.kurang.length) t.push('Kurang: ' + s.kel.kurang.join(', '));
+    return h('div', { className: 'kelnote bad' }, '✖ ' + t.join(' · '));
+  }
+  // HP tertentu memang tanpa batok dari pabrik (hanya kabel). Daftar pola ada di config.js dan bisa diubah.
+  function tanpaBatok(type) {
+    const pola = CFG.TANPA_BATOK || [];
+    for (let i = 0; i < pola.length; i++) { try { if (new RegExp(pola[i], 'i').test(type || '')) return true; } catch (e) { /* pola salah, lewati */ } }
+    return false;
+  }
+  function bukaKel(s) {
+    const u = unitById(s.unitId); if (!u) { toast('Pilih unit dulu', 'bad'); return; }
+    const tb = tanpaBatok(u.type); let lihatBatok = !tb || (s.kel && s.kel.kurang.indexOf('Batok') >= 0);
+    const pilihKurang = {}; let aktual = (s.kel && s.kel.aktual) || u.kel || '', catatan = (s.kel && s.kel.catatan) || '';
+    ((s.kel && s.kel.kurang) || []).forEach(function (k) { pilihKurang[k] = 1; });
+    const opsi = S.kelOptions.slice(); if (u.kel && opsi.indexOf(u.kel) < 0) opsi.unshift(u.kel);
+    const box = h('div', {});
+    function simpanKel(kurang) {
+      s.kel = { aktual: aktual || u.kel, kurang: kurang, catatan: catatan }; simpan(); tutup(); render();
+      toast(kurang.length || (aktual && aktual !== u.kel) ? 'Ketidaksesuaian dicatat' : catatan.trim() ? 'Keterangan dicatat' : 'Kelengkapan sesuai', kurang.length ? 'bad' : 'good');
+    }
+    function gambar() {
+      box.textContent = '';
+      box.append(h('h3', {}, 'Cek kelengkapan'), h('div', { className: 'sub' }, u.type + ' · di list: ', h('b', {}, u.kel || '(kosong)')),
+        tb ? h('div', { className: 'pill blue', style: 'display:inline-block;margin-bottom:10px' }, 'Tanpa batok dari pabrik (kabel saja)') : '',
+        h('button', { className: 'btn good block', textContent: '✔ Sesuai dengan list', onclick: function () { aktual = u.kel; catatan = ''; simpanKel([]); } }),
+        h('div', { className: 'lbl', style: 'margin-top:16px' }, 'Atau ada yang tidak sesuai? Kelengkapan sebenarnya'));
+      const sel = h('select', { className: 'sel' }); opsi.forEach(function (o) { sel.append(h('option', { value: o, selected: o === aktual }, o)); });
+      sel.append(h('option', { value: '__lain', selected: opsi.indexOf(aktual) < 0 && !!aktual }, 'Lainnya (ketik sendiri)'));
+      sel.onchange = function () { if (sel.value === '__lain') { const t = prompt('Tulis kelengkapan sebenarnya, mis. Unit only'); if (t) { aktual = t.trim(); opsi.push(aktual); } } else aktual = sel.value; gambar(); };
+      box.append(sel, h('div', { className: 'lbl', style: 'margin-top:12px' }, 'Yang tidak ada'));
+      const cs = h('div', { className: 'chips' });
+      (lihatBatok ? ['Batok', 'Kabel data'] : ['Kabel data']).forEach(function (b) { cs.append(h('button', { className: pilihKurang[b] ? 'on' : '', textContent: b + ' tidak ada', onclick: function () { if (pilihKurang[b]) delete pilihKurang[b]; else pilihKurang[b] = 1; gambar(); } })); });
+      box.append(cs);
+      if (!lihatBatok) box.append(h('div', { className: 'sub', style: 'margin:0 0 6px' }, 'Tipe ini dari pabrik tanpa batok, hanya kabel. ', h('a', { href: '#', textContent: 'Ada batok di dus?', onclick: function (e) { e.preventDefault(); lihatBatok = true; gambar(); } })));
+      box.append(h('div', { className: 'lbl', style: 'margin-top:8px' }, 'Keterangan lain (opsional)'));
+      const cat = h('input', { className: 'field', placeholder: 'Mis. dus penyok, headset tidak ada, buku panduan kurang', value: catatan, style: 'padding:11px 14px;font-size:15px' }); cat.oninput = function () { catatan = cat.value; };
+      box.append(cat, h('div', { className: 'acts' },
+        h('button', { className: 'btn ghost', textContent: 'Nanti', onclick: tutup }),
+        h('button', { className: 'btn primary', textContent: 'Simpan', onclick: function () {
+          const k = Object.keys(pilihKurang);
+          if (!k.length && (!aktual || aktual === u.kel) && !catatan.trim()) { toast('Pilih yang tidak ada, isi keterangan, atau tekan Sesuai', 'bad'); return; }
+          simpanKel(k);
+        } })));
+    }
+    gambar(); buka(box);
+  }
 
   function bukaPilih(s) {
     let pilih = s.unitId, dec = s.decision || 'Datang', cari = '';
@@ -250,22 +315,24 @@
           h('button', { className: 'btn ghost', textContent: 'Nanti', onclick: tutup }),
           h('button', { className: 'btn primary', textContent: 'Simpan', onclick: function () {
             if (!pilih) { toast('Pilih salah satu unit dulu', 'bad'); return; }
-            s.unitId = pilih; s.decision = dec; s.error = ''; simpan(); tutup(); render();
+            s.unitId = pilih; s.decision = dec; s.error = ''; if (dec === 'Return') s.kel = null; simpan(); tutup(); render();
+            if (S.cekKel && dec === 'Datang' && !s.kel) setTimeout(function () { bukaKel(s); }, 120);
           } })));
     }
     gambar(); buka(box);
   }
 
   function konfirmasi() {
-    const siap = S.scans.filter(function (s) { return s.unitId && s.decision; });
+    const siap = S.scans.filter(siapScan);
     const ganda = {}; let dobel = false;
     siap.forEach(function (s) { if (ganda[s.unitId]) dobel = true; ganda[s.unitId] = 1; });
     if (dobel) { toast('Ada unit yang dipilih dua kali. Cek tab Hasil scan.', 'bad'); return; }
     const datang = siap.filter(function (s) { return s.decision === 'Datang'; }).length;
     const ubah = siap.filter(function (s) { const u = unitById(s.unitId); return u && C.last5(u.imei) !== C.last5(s.scan); });
+    const tdkSesuai = siap.filter(function (s) { return s.kel && s.decision === 'Datang' && !kelSesuai(s, unitById(s.unitId)); }).length;
     const box = h('div', {}, h('h3', {}, 'Simpan ke spreadsheet?'),
       h('div', { className: 'sub' }, 'Cabang ' + S.cabang + ' · ' + S.tgl),
-      h('div', { className: 'alerts' }, h('span', { className: 'pill ok' }, 'Datang: ' + datang), h('span', { className: 'pill warn' }, 'Return: ' + (siap.length - datang)), h('span', { className: 'pill bad' }, 'IMEI dikoreksi: ' + ubah.length)),
+      h('div', { className: 'alerts' }, h('span', { className: 'pill ok' }, 'Datang: ' + datang), h('span', { className: 'pill warn' }, 'Return: ' + (siap.length - datang)), h('span', { className: 'pill bad' }, 'IMEI dikoreksi: ' + ubah.length), h('span', { className: 'pill ' + (tdkSesuai ? 'bad' : 'ok') }, 'Kelengkapan tidak sesuai: ' + tdkSesuai)),
       h('div', { className: 'sub', style: 'margin-top:10px' }, 'Semua IMEI unit ini akan diganti dengan 15 angka hasil scan.' + (S.scans.length > siap.length ? ' ' + (S.scans.length - siap.length) + ' scan belum siap tidak ikut disimpan.' : '')));
     ubah.forEach(function (s) { const u = unitById(s.unitId); box.append(h('div', { className: 'item warn' }, h('div', {}, h('h4', {}, u.type), h('small', { className: 'mono' }, (u.imei || 'kosong') + ' → ' + s.scan)))); });
     box.append(h('div', { className: 'acts' },
@@ -277,16 +344,16 @@
   async function kirim(siap) {
     S.busy = true; tutup(); S.paused = true; render(); $('btnKonfirmasi').textContent = 'Menyimpan...';
     try {
-      const j = await api('confirm', { cabang: S.cabang, tgl: S.tgl, operator: S.nama, items: siap.map(function (s) { return { id: s.unitId, scan: s.scan, status: s.decision, hasil: s.kind }; }) });
+      const j = await api('confirm', { cabang: S.cabang, tgl: S.tgl, operator: S.nama, items: siap.map(function (s) { const it = { id: s.unitId, scan: s.scan, status: s.decision, hasil: s.kind }; if (s.kel && s.decision === 'Datang') it.kel = s.kel; return it; }) });
       const okId = {}, gagal = [];
       j.hasil.forEach(function (r) { if (r.ok) okId[r.id] = 1; else gagal.push(r); });
-      S.scans = S.scans.filter(function (s) { return !(s.unitId && s.decision && okId[s.unitId]); });
+      S.scans = S.scans.filter(function (s) { return !(siapScan(s) && okId[s.unitId]); });
       gagal.forEach(function (g) { S.scans.forEach(function (s) { if (s.unitId === g.id) s.error = g.error; }); });
       simpan();
       const nOk = Object.keys(okId).length;
       if (nOk) { toast(nOk + ' unit berhasil diperbarui di spreadsheet', 'good'); nada([880, 1175, 1480]); status(nOk + ' unit tersimpan.', 'good'); }
       if (gagal.length) toast(gagal.length + ' unit gagal: ' + gagal[0].error, 'bad');
-      try { const i = await api('init'); S.cabangList = i.cabang; tampilMain(); } catch (e) { await muatUnit(); }
+      try { const i = await api('init'); S.cabangList = i.cabang; S.kelOptions = i.kelOptions || S.kelOptions; tampilMain(); } catch (e) { await muatUnit(); }
     } catch (e) { toast(e.message, 'bad'); }
     S.busy = false; S.paused = false; render();
   }
@@ -400,6 +467,20 @@
   $('tabBelum').onclick = function () { S.tab = 'belum'; render(); };
   $('tabHasil').onclick = function () { S.tab = 'hasil'; render(); };
   $('btnKonfirmasi').onclick = konfirmasi;
+  $('cekKel').onchange = function () { S.cekKel = this.checked; simpan(); render(); };
+  function pindah(v) {
+    S.view = v;
+    ['scan', 'dash', 'riw'].forEach(function (x) { $('v' + { scan: 'Scan', dash: 'Dash', riw: 'Riw' }[x]).hidden = x !== v; });
+    Array.prototype.forEach.call($('nav').children, function (b) { b.className = b.dataset.v === v ? 'on' : ''; });
+    document.querySelector('.dock').hidden = v !== 'scan';
+    document.body.classList.toggle('no-dock', v !== 'scan');
+    if (v !== 'scan') camStop();
+    window.scrollTo(0, 0);
+    if (v !== 'scan' && window.LHP && window.LHP[v]) window.LHP[v]();
+  }
+  Array.prototype.forEach.call($('nav').children, function (b) { b.onclick = function () { pindah(b.dataset.v); }; });
+  document.body.classList.add('nav-on');
+  window.LHP = { api: api, h: h, S: S, toast: toast, $: $, hariIni: hariIni };
   $('btnReload').onclick = function () { muatUnit(); toast('Daftar unit dimuat ulang'); };
   $('tgl').onchange = function () { S.tgl = this.value || hariIni(); simpan(); };
   $('cabang').onchange = function () {
@@ -419,9 +500,9 @@
   const lama = muat();
   if (lama) { $('fNama').value = lama.nama || ''; if (lama.url && !CFG.APPS_SCRIPT_URL) $('fUrl').value = lama.url; }
   if (lama && lama.pin && lama.nama && (CFG.APPS_SCRIPT_URL || lama.url)) {
-    S.url = CFG.APPS_SCRIPT_URL || lama.url; S.pin = lama.pin; S.nama = lama.nama; S.cabang = lama.cabang || ''; S.scans = lama.cabang ? (lama.scans || []) : [];
+    S.url = CFG.APPS_SCRIPT_URL || lama.url; S.pin = lama.pin; S.nama = lama.nama; S.cabang = lama.cabang || ''; S.scans = lama.cabang ? (lama.scans || []) : []; S.cekKel = lama.cekKel !== false;
     if (lama.tgl === hariIni()) S.tgl = lama.tgl;
     $('btnLogin').textContent = 'Menghubungkan...';
-    api('init').then(function (j) { S.cabangList = j.cabang; tampilMain(); }).catch(function (e) { $('errLogin').textContent = e.message; $('fPin').value = ''; $('btnLogin').textContent = 'Masuk'; });
+    api('init').then(function (j) { S.cabangList = j.cabang; S.kelOptions = j.kelOptions || []; tampilMain(); }).catch(function (e) { $('errLogin').textContent = e.message; $('fPin').value = ''; $('btnLogin').textContent = 'Masuk'; });
   }
 })();
