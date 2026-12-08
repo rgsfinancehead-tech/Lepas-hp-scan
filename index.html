@@ -280,6 +280,11 @@
    </div>
    <div id="vRiw" hidden>
     <div class="card">
+      <div class="lbl">Rekap harian (Unit masuk, Delay, Return)</div>
+      <div class="row"><div><input class="sel" type="date" id="rkTgl"></div><div><select class="sel" id="rkCabang"></select></div></div>
+      <div class="camacts"><button class="btn primary" id="rkPdf">Unduh PDF</button><button class="btn soft" id="rkCsv">Unduh CSV</button></div>
+    </div>
+    <div class="card">
       <div class="row"><div><div class="lbl">Dari</div><input class="sel" type="date" id="rDari"></div><div><div class="lbl">Sampai</div><input class="sel" type="date" id="rSampai"></div></div>
       <div class="row" style="margin-top:10px"><div><div class="lbl">Cabang</div><select class="sel" id="rCabang"></select></div><div><div class="lbl">Status</div><select class="sel" id="rStatus"><option value="">Semua</option><option value="Ready">Ready</option><option value="Return">Return</option><option value="Clear">Clear</option></select></div></div>
       <form class="manual" id="rForm"><input class="field" id="rQ" placeholder="Cari type, IMEI, atau ID unit" autocomplete="off"><button class="btn soft" type="submit">Cari</button></form>
@@ -306,6 +311,7 @@
 <script src="config.js"></script>
 <script src="core.js"></script>
 <script src="app.js"></script>
+<script src="pdf.js"></script>
 <script src="dash.js"></script>
 </body>
 </html>
