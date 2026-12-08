@@ -68,14 +68,19 @@
 
   // ---------- DASHBOARD ----------
   let dMuat = 0;
-  async function dash() {
+  // Tampilkan hasil terakhir dari HP dulu (instan), lalu perbarui dari server
+  async function dash(segar) {
     const body = $('dBody'); const id = ++dMuat;
-    body.textContent = ''; body.append(h('div', { className: 'empty' }, 'Memuat dashboard...'));
+    const key = 'lhp:dash:' + $('dPeriode').value + ':' + $('dCabang').value;
+    let ada = false; const cat = h('div', { className: 'foot', style: 'padding:0 0 10px' });
+    try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && c.ok) { body.textContent = ''; body.append(cat); gambarDash(c, body); ada = true; cat.textContent = 'Memperbarui data...'; } } catch (e) { /* abaikan */ }
+    if (!ada) { body.textContent = ''; body.append(h('div', { className: 'empty' }, 'Memuat dashboard... (pertama kali bisa beberapa detik, berikutnya instan)')); }
     try {
-      const d = await L.api('dashboard', { periode: $('dPeriode').value, cabang: $('dCabang').value });
+      const d = await L.api('dashboard', { periode: $('dPeriode').value, cabang: $('dCabang').value, segar: segar === true });
       if (id !== dMuat) return;
+      try { localStorage.setItem(key, JSON.stringify(d)); } catch (e) { /* penyimpanan penuh */ }
       body.textContent = ''; gambarDash(d, body);
-    } catch (e) { body.textContent = ''; body.append(h('div', { className: 'empty' }, e.message)); }
+    } catch (e) { if (id !== dMuat) return; if (ada) cat.textContent = 'Gagal memperbarui: ' + e.message; else { body.textContent = ''; body.append(h('div', { className: 'empty' }, e.message)); } }
   }
   function kpi(k, v, sub, warna, hero) {
     return h('div', { className: 'kpi' + (hero ? ' hero' : '') }, h('div', { className: 'k' }, warna ? h('i', { className: 'dot', style: 'background:' + warna }) : '', k), h('div', { className: 'v' }, v), sub ? h('div', { className: 'sub' }, sub) : '');
@@ -182,11 +187,11 @@
     $('rMore').hidden = R.rows.length >= R.total; $('rCsv').hidden = !R.rows.length;
   }
   function paramRiw(offset, limit) { return { dari: $('rDari').value, sampai: $('rSampai').value, cabang: $('rCabang').value, status: $('rStatus').value, q: $('rQ').value, offset: offset, limit: limit }; }
-  async function riw(tambah) {
+  async function riw(tambah, segar) {
     const id = ++R.id;
     if (!tambah) { $('rList').textContent = ''; $('rList').append(h('div', { className: 'empty' }, 'Memuat riwayat...')); }
     try {
-      const j = await L.api('riwayat', paramRiw(tambah ? R.rows.length : 0, 60));
+      const j = await L.api('riwayat', Object.assign(paramRiw(tambah ? R.rows.length : 0, 60), { segar: segar === true }));
       if (id !== R.id) return;
       R.total = j.total; R.rows = tambah ? R.rows.concat(j.rows) : j.rows; gambarRiw();
     } catch (e) { $('rList').textContent = ''; $('rList').append(h('div', { className: 'empty' }, e.message)); }
@@ -205,18 +210,33 @@
     $('rCsv').disabled = false; $('rCsv').textContent = 'Unduh CSV';
   }
 
+  // ---------- rekap harian: PDF / CSV ----------
+  function unduh(blob, nama) { const a = h('a', { href: URL.createObjectURL(blob), download: nama }); document.body.append(a); a.click(); setTimeout(function () { a.remove(); URL.revokeObjectURL(a.href); }, 4000); }
+  async function rekap(jenis) {
+    const b = $(jenis === 'pdf' ? 'rkPdf' : 'rkCsv'), t0 = b.textContent; b.disabled = true; b.textContent = 'Menyiapkan...';
+    try {
+      const j = await L.api('rekap', { tgl: $('rkTgl').value, cabang: $('rkCabang').value, segar: true });
+      const nm = 'rekap-harian-' + j.tgl + '-' + j.cabang;
+      if (jenis === 'pdf') unduh(window.LhpPdf.rekapPdf(j), nm + '.pdf'); else unduh(window.LhpPdf.rekapCsv(j), nm + '.csv');
+      L.toast('Rekap ' + j.tgl + ': ' + j.ringkas.masuk + ' masuk, ' + j.ringkas.delay + ' delay, ' + j.ringkas.ret + ' return', 'good');
+    } catch (e) { L.toast(e.message, 'bad'); }
+    b.disabled = false; b.textContent = t0;
+  }
+  $('rkPdf').onclick = function () { rekap('pdf'); }; $('rkCsv').onclick = function () { rekap('csv'); };
+
   function isiCabang(sel) { sel.textContent = ''; sel.append(h('option', { value: 'Semua' }, 'Semua cabang')); S.cabangList.forEach(function (c) { sel.append(h('option', { value: c.nama }, c.nama)); }); }
   L.siap = function () {
-    const dc = $('dCabang').value, rc = $('rCabang').value; isiCabang($('dCabang')); isiCabang($('rCabang')); if (dc) $('dCabang').value = dc; if (rc) $('rCabang').value = rc;
+    const dc = $('dCabang').value, rc = $('rCabang').value; isiCabang($('dCabang')); isiCabang($('rCabang')); isiCabang($('rkCabang')); if (dc) $('dCabang').value = dc; if (rc) $('rCabang').value = rc;
+    if (!$('rkTgl').value) $('rkTgl').value = L.hariIni();
     if (!$('rSampai').value) { $('rSampai').value = L.hariIni(); const d = new Date(); d.setDate(d.getDate() - 6); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); $('rDari').value = d.toISOString().slice(0, 10); }
   };
-  L.dash = dash; L.riw = function () { riw(false); };
-  $('dPeriode').onchange = dash; $('dCabang').onchange = dash;
+  L.dash = function () { dash(); }; L.riw = function () { riw(false); };
+  $('dPeriode').onchange = function () { dash(); }; $('dCabang').onchange = function () { dash(); };
   ['rDari', 'rSampai', 'rCabang', 'rStatus'].forEach(function (i) { $(i).onchange = function () { riw(false); }; });
   $('rForm').onsubmit = function (e) { e.preventDefault(); riw(false); };
   $('rMore').onclick = function () { riw(true); };
   $('rCsv').onclick = csv;
   // tombol muat ulang di header ikut memperbarui halaman yang sedang dibuka
-  $('btnReload').addEventListener('click', function () { if (S.view === 'dash') dash(); else if (S.view === 'riw') riw(false); });
+  $('btnReload').addEventListener('click', function () { if (S.view === 'dash') dash(true); else if (S.view === 'riw') riw(false, true); });
   if (!$('main').hidden) L.siap();
 })();
