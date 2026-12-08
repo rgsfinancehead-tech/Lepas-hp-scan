@@ -77,3 +77,13 @@ Wajib seperti sebelumnya. Opsional (dipakai jika ada, nama kolom tepat): `TGL BE
 ## Catatan
 - Kolom KEL di PEMBELIAN **tidak diubah**. Kelengkapan sebenarnya tersimpan di LOG PENGECEKAN dan REKAP KELENGKAPAN.
 - Kelengkapan dianggap SESUAI jika jenisnya sama dengan list dan tidak ada barang yang kurang.
+
+---
+
+# Pembaruan: Dashboard lebih cepat + Rekap harian PDF
+
+**Lebih cepat:** Apps Script kini hanya membaca kolom yang dibutuhkan (bukan seluruh lebar sheet PEMBELIAN) dan menyimpan hasil sementara 10 menit. Dashboard juga langsung menampilkan hasil terakhir dari HP lalu memperbaruinya di belakang layar. Pembukaan pertama setelah deploy bisa beberapa detik, berikutnya hampir instan. Setiap konfirmasi scan otomatis menyegarkan data. Tombol muat ulang (panah di pojok atas) memaksa data terbaru.
+
+**Rekap harian:** menu Riwayat, kartu paling atas. Pilih tanggal dan cabang, lalu **Unduh PDF** atau **Unduh CSV**. Isinya Unit masuk, Delay (belum datang sampai tanggal itu, lengkap dengan umur hari), dan Return.
+
+**Cara memperbarui:** ganti isi file Api dengan `Code.gs` baru (isi lagi kode akses) lalu Deploy > Kelola deployment > pensil > **Versi baru** > Deploy. Unggah ulang ke GitHub: `index.html`, `dash.js`, dan file baru `pdf.js`.
